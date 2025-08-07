@@ -233,8 +233,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       
       setProfile(profile)
     } catch (error) {
-      console.error('❌ Error loading user profile:', error)
+      console.error('❌ Detailed error in loadUserProfile:', error)
+      const supabaseError = error as any
+      if (supabaseError.details || supabaseError.hint || supabaseError.message) {
+        console.error(`Supabase error details: ${supabaseError.details}, hint: ${supabaseError.hint}, message: ${supabaseError.message}`)
+      }
     } finally {
+      // This now runs regardless of success or failure
+      if (!profile) {
+        console.warn('⚠️ Profile not found or failed to create – using fallback profile in memory')
+        const fallbackProfile: Profile = {
+          id: user.id,
+          email: user.email || 'no-email@error.com',
+          full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Guest',
+          avatar_url: user.user_metadata?.avatar_url || null,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }
+        setProfile(fallbackProfile)
+      }
+      console.log('🏁 Profile loading finished.')
       profileLoadingRef.current = false
     }
   }
